@@ -11,7 +11,7 @@ from telethon.errors import UnauthorizedError
 from typer.testing import CliRunner
 
 from tgcli.cli import app
-from tgcli.formatting import ChatData, MessageData
+from tgcli.formatting import ChatData, MessageData, ReactionData
 
 runner = CliRunner()
 
@@ -554,7 +554,8 @@ class TestMediaFields:
         line = json.loads(result.output.strip())
         assert line["media_type"] is None
         assert line["media_filename"] is None
-        assert list(line)[-2:] == ["media_type", "media_filename"]
+        assert line["reactions"] == []
+        assert list(line)[-3:] == ["media_type", "media_filename", "reactions"]
 
     @patch("tgcli.client.create_client")
     @patch("tgcli.client.read_messages", new_callable=AsyncMock)
@@ -617,6 +618,35 @@ class TestMediaFields:
         assert result.exit_code == 0
         assert "[/bold]" in result.output
         assert "[red]Group" in result.output
+
+
+class TestReactionFields:
+    @patch("tgcli.client.create_client")
+    @patch("tgcli.client.read_messages", new_callable=AsyncMock)
+    def test_read_jsonl_and_pretty_with_reactions(self, mock_read, mock_create):
+        mock_create.return_value = AsyncMock()
+        mock_read.return_value = [
+            MessageData(
+                id=1,
+                text="ship it",
+                chat_name="Group",
+                sender_name="Alice",
+                date=datetime(2025, 6, 15, 12, 0, tzinfo=UTC),
+                reactions=(ReactionData("👍", 3), ReactionData("custom:42", 1)),
+            ),
+        ]
+        result = runner.invoke(app, ["read", "Group"])
+
+        assert result.exit_code == 0
+        line = json.loads(result.output.strip())
+        assert line["reactions"] == [
+            {"reaction": "👍", "count": 3},
+            {"reaction": "custom:42", "count": 1},
+        ]
+
+        result = runner.invoke(app, ["read", "Group", "--pretty"])
+        assert result.exit_code == 0
+        assert "(👍 3 custom:42 1)" in result.output
 
 
 class TestMedia:

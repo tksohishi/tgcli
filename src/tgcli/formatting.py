@@ -20,6 +20,12 @@ class ChatData:
 
 
 @dataclass(frozen=True)
+class ReactionData:
+    reaction: str
+    count: int
+
+
+@dataclass(frozen=True)
 class MessageData:
     id: int
     text: str
@@ -31,6 +37,7 @@ class MessageData:
     reply_to_msg_id: int | None = None
     media_type: str | None = None
     media_filename: str | None = None
+    reactions: tuple[ReactionData, ...] = ()
 
 
 def _truncate(text: str, max_lines: int = 3) -> str:
@@ -54,12 +61,17 @@ def format_message_jsonl(msg: MessageData, **flags: bool) -> str:
     return json.dumps(d, ensure_ascii=False)
 
 
+def _reactions_summary(msg: MessageData) -> str:
+    return " ".join(f"{r.reaction} {r.count}" for r in msg.reactions)
+
+
 def _message_cell(msg: MessageData) -> str:
-    text = escape(_truncate(msg.text))
+    parts = [escape(_truncate(msg.text))]
     if msg.media_type:
-        marker = escape(f"[{msg.media_type}]")
-        return f"{text} {marker}" if text else marker
-    return text
+        parts.append(escape(f"[{msg.media_type}]"))
+    if msg.reactions:
+        parts.append(escape(f"({_reactions_summary(msg)})"))
+    return " ".join(p for p in parts if p)
 
 
 def format_search_results(messages: list[MessageData]) -> Table:
@@ -102,7 +114,10 @@ def format_context(
 
     for msg in messages:
         ts = msg.date.strftime("%H:%M")
-        line = f"[{ts}] {msg.sender_name}: {msg.text}\n"
+        line = f"[{ts}] {msg.sender_name}: {msg.text}"
+        if msg.reactions:
+            line += f" ({_reactions_summary(msg)})"
+        line += "\n"
         if msg.id == target_id:
             output.append(line, style="bold yellow")
         else:

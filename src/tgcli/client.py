@@ -24,10 +24,14 @@ from telethon.tl.types import (
     MessageMediaDocument,
     MessageMediaPhoto,
     MessageMediaWebPage,
+    MessageReactions,
+    ReactionCustomEmoji,
+    ReactionEmoji,
+    ReactionPaid,
 )
 
 from tgcli.config import TelegramConfig, load_config
-from tgcli.formatting import ChatData, MessageData
+from tgcli.formatting import ChatData, MessageData, ReactionData
 from tgcli.media import (
     DEFAULT_MAX_BYTES,
     HEAD_SIZE,
@@ -218,6 +222,25 @@ def _media_info(media) -> tuple[str | None, str | None]:
     return "document", filename
 
 
+def _reaction_label(reaction) -> str:
+    if isinstance(reaction, ReactionEmoji):
+        return reaction.emoticon
+    if isinstance(reaction, ReactionCustomEmoji):
+        return f"custom:{reaction.document_id}"
+    if isinstance(reaction, ReactionPaid):
+        return "paid"
+    return "other"
+
+
+def _reactions(reactions) -> tuple[ReactionData, ...]:
+    if not isinstance(reactions, MessageReactions):
+        return ()
+    return tuple(
+        ReactionData(reaction=_reaction_label(r.reaction), count=r.count)
+        for r in reactions.results
+    )
+
+
 def _msg_to_data(msg, chat_name: str, sender) -> MessageData:
     media_type, media_filename = _media_info(getattr(msg, "media", None))
     return MessageData(
@@ -231,6 +254,7 @@ def _msg_to_data(msg, chat_name: str, sender) -> MessageData:
         reply_to_msg_id=msg.reply_to.reply_to_msg_id if msg.reply_to else None,
         media_type=media_type,
         media_filename=media_filename,
+        reactions=_reactions(getattr(msg, "reactions", None)),
     )
 
 

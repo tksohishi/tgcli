@@ -66,6 +66,38 @@ def _mock_msg(
     return msg
 
 
+class TestReactions:
+    def test_maps_reaction_kinds(self):
+        from telethon.tl.types import (
+            MessageReactions,
+            ReactionCount,
+            ReactionCustomEmoji,
+            ReactionEmoji,
+            ReactionPaid,
+        )
+
+        from tgcli.client import _reactions
+        from tgcli.formatting import ReactionData
+
+        reactions = MessageReactions(
+            results=[
+                ReactionCount(reaction=ReactionEmoji("👍"), count=3),
+                ReactionCount(reaction=ReactionCustomEmoji(42), count=2),
+                ReactionCount(reaction=ReactionPaid(), count=1),
+            ]
+        )
+        assert _reactions(reactions) == (
+            ReactionData("👍", 3),
+            ReactionData("custom:42", 2),
+            ReactionData("paid", 1),
+        )
+
+    def test_no_reactions(self):
+        from tgcli.client import _reactions
+
+        assert _reactions(None) == ()
+
+
 class TestCreateClient:
     @patch("tgcli.client.platform.node", return_value="MBP.local")
     @patch("tgcli.client.load_session", return_value="session_str")

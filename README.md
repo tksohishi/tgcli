@@ -175,7 +175,7 @@ When no substring matches, similar spellings are offered as suggestions without 
 
 `--query` and `--from` filter client-side while walking back through the chat. The walk stops after `--scan` messages unless `--after` bounds it by date; when the cap is hit, matches found so far are printed and a `scan cap reached: ...` line goes to stderr (exit code 0). Narrow with `--after` or raise `--scan`.
 
-JSONL fields: `id`, `text`, `chat_name`, `sender_name`, `sender_username`, `sender_id`, `date`, `reply_to_msg_id`, `media_type`, `media_filename`. `media_type` is `null` or one of `photo`, `document`, `video`, `voice`, `sticker`, `webpage`, `other`; `media_filename` is the document's original filename when present. `--pretty` marks attachments with a `[photo]`-style tag.
+JSONL fields: `id`, `text`, `chat_name`, `sender_name`, `sender_username`, `sender_id`, `date`, `reply_to_msg_id`, `media_type`, `media_filename`, `reactions`. `media_type` is `null` or one of `photo`, `document`, `video`, `voice`, `sticker`, `webpage`, `other`; `media_filename` is the document's original filename when present. `reactions` is a list of `{"reaction": "👍", "count": 3}` objects (empty when none); custom emoji appear as `custom:<document_id>` and paid star reactions as `paid`. `--pretty` marks attachments with a `[photo]`-style tag and appends reaction counts like `(👍 3 ❤ 1)`.
 
 ### `tg media <chat> <message_id>`
 
